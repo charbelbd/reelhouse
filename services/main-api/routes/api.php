@@ -10,6 +10,7 @@ use App\Http\Controllers\RoomController;
 use App\Http\Controllers\ScreeningController;
 use App\Http\Controllers\SocialAuthController;
 use App\Http\Controllers\TmdbController;
+use App\Http\Controllers\UserController;
 use App\Http\Controllers\WatchlistController;
 use Illuminate\Support\Facades\Route;
 
@@ -42,6 +43,10 @@ Route::get('screenings', [ScreeningController::class, 'index']);
 Route::get('screenings/{id}', [ScreeningController::class, 'show'])->whereNumber('id');
 Route::get('time', [ScreeningController::class, 'time']);
 
+Route::get('users/{username}', [UserController::class, 'show'])->where('username', '[A-Za-z0-9_-]+');
+Route::get('users/{id}/followers', [UserController::class, 'followers'])->whereNumber('id');
+Route::get('users/{id}/following', [UserController::class, 'following'])->whereNumber('id');
+
 Route::get('recommendations/weather', [RecommendationController::class, 'weather']);
 Route::get('cinemas', [RecommendationController::class, 'cinemas']);
 
@@ -70,6 +75,11 @@ Route::middleware(['auth:sanctum', 'not-banned'])->group(function () {
     Route::delete('watchlist/{movieId}', [WatchlistController::class, 'destroy'])->whereNumber('movieId');
     Route::post('watchlist/{movieId}/toggle-watched', [WatchlistController::class, 'toggleWatched'])->whereNumber('movieId');
     Route::get('history', [WatchlistController::class, 'history']);
+
+    Route::get('users', [UserController::class, 'search']);
+    Route::post('users/{id}/follow', [UserController::class, 'follow'])->whereNumber('id');
+    Route::delete('users/{id}/follow', [UserController::class, 'unfollow'])->whereNumber('id');
+    Route::get('feed', [UserController::class, 'feed']);
 
     Route::get('recommendations', [RecommendationController::class, 'index']);
 
