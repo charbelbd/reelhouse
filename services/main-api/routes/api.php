@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\MovieController;
 use App\Http\Controllers\MovieNightController;
 use App\Http\Controllers\RecommendationController;
@@ -43,6 +44,9 @@ Route::get('time', [ScreeningController::class, 'time']);
 
 Route::get('cinemas', [RecommendationController::class, 'cinemas']);
 
+Route::get('calendar/movies/{id}', [CalendarController::class, 'movieRelease'])->whereNumber('id');
+Route::get('calendar/tmdb/{tmdbId}', [CalendarController::class, 'tmdbRelease'])->whereNumber('tmdbId');
+
 Route::middleware(['auth:sanctum', 'not-banned'])->group(function () {
     Route::post('email/verification-notification', [\App\Http\Controllers\EmailVerificationController::class, 'send'])->middleware('throttle:password-email');
 
@@ -81,6 +85,9 @@ Route::middleware(['auth:sanctum', 'not-banned'])->group(function () {
     Route::post('movie-nights/{id}/close', [MovieNightController::class, 'close'])->whereNumber('id');
     Route::post('movie-nights/{id}/reopen', [MovieNightController::class, 'reopen'])->whereNumber('id');
     Route::post('movie-nights/{id}/start', [MovieNightController::class, 'start'])->whereNumber('id');
+
+    Route::get('calendar/screenings/{id}', [CalendarController::class, 'screening'])->whereNumber('id');
+    Route::get('calendar/movie-nights/{id}', [CalendarController::class, 'movieNight'])->whereNumber('id');
 
     Route::get('rooms/{room}/access', [RoomController::class, 'access']);
 });
