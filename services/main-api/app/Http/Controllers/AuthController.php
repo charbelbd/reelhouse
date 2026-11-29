@@ -185,6 +185,8 @@ class AuthController extends Controller
         return array_merge($user->toArray(), [
             'has_password' => ! empty($user->password),
             'is_admin' => $user->isAdmin(),
+            'followers_count' => $user->followers()->count(),
+            'following_count' => $user->following()->count(),
         ]);
     }
 }
