@@ -42,6 +42,7 @@ Route::get('screenings', [ScreeningController::class, 'index']);
 Route::get('screenings/{id}', [ScreeningController::class, 'show'])->whereNumber('id');
 Route::get('time', [ScreeningController::class, 'time']);
 
+Route::get('recommendations/weather', [RecommendationController::class, 'weather']);
 Route::get('cinemas', [RecommendationController::class, 'cinemas']);
 
 Route::get('calendar/movies/{id}', [CalendarController::class, 'movieRelease'])->whereNumber('id');
