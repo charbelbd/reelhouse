@@ -9,6 +9,7 @@ use App\Http\Controllers\RoomController;
 use App\Http\Controllers\ScreeningController;
 use App\Http\Controllers\SocialAuthController;
 use App\Http\Controllers\TmdbController;
+use App\Http\Controllers\WatchlistController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => ['service' => 'main-api', 'status' => 'ok']);
@@ -57,6 +58,12 @@ Route::middleware(['auth:sanctum', 'not-banned'])->group(function () {
     Route::post('movies/{id}/reviews', [ReviewController::class, 'store'])->whereNumber('id');
     Route::put('reviews/{id}', [ReviewController::class, 'update'])->whereNumber('id');
     Route::delete('reviews/{id}', [ReviewController::class, 'destroy'])->whereNumber('id');
+
+    Route::get('watchlist', [WatchlistController::class, 'index']);
+    Route::post('watchlist/{movieId}', [WatchlistController::class, 'store'])->whereNumber('movieId');
+    Route::delete('watchlist/{movieId}', [WatchlistController::class, 'destroy'])->whereNumber('movieId');
+    Route::post('watchlist/{movieId}/toggle-watched', [WatchlistController::class, 'toggleWatched'])->whereNumber('movieId');
+    Route::get('history', [WatchlistController::class, 'history']);
 
     Route::get('movie-nights', [MovieNightController::class, 'index']);
     Route::post('movie-nights', [MovieNightController::class, 'store']);
