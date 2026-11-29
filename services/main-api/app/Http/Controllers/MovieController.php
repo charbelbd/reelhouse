@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Activity;
 use App\Models\Genre;
 use App\Models\Movie;
 use App\Models\Person;
+use App\Models\WatchHistory;
+use App\Models\WatchlistItem;
 use App\Services\RecommendationClient;
 use App\Services\TmdbService;
 use Illuminate\Http\Request;
@@ -24,7 +27,7 @@ class MovieController extends Controller
             'runtime_max' => 'nullable|integer|min:1|max:1000',
             'min_tmdb' => 'nullable|numeric|min:0|max:10',
             'min_rating' => 'nullable|numeric|min:0|max:5',
-            'sort' => 'nullable|in:newest,oldest,title,rating,user_rating',
+            'sort' => 'nullable|in:newest,oldest,title,rating,popular,user_rating',
             'per_page' => 'nullable|integer|min:1|max:60',
         ]);
 
@@ -94,6 +97,9 @@ class MovieController extends Controller
             case 'user_rating':
                 $query->orderByDesc('reviews_avg_rating');
                 break;
+            case 'popular':
+                $query->withCount('watchHistories')->orderByDesc('watch_histories_count');
+                break;
             default:
                 $query->orderByDesc('release_date');
         }
@@ -106,6 +112,7 @@ class MovieController extends Controller
         $movie = Movie::with(['genres', 'cast', 'directors'])
             ->withCount(['reviews' => fn ($q) => $q->where('is_hidden', false)])
             ->withAvg(['reviews' => fn ($q) => $q->where('is_hidden', false)], 'rating')
+            ->withCount('watchHistories')
             ->findOrFail($id);
 
         $data = $movie->toArray();
@@ -113,6 +120,16 @@ class MovieController extends Controller
         $data['screenings'] = $movie->screenings()->with('movie')->whereNull('movie_night_id')
             ->where('starts_at', '>', now()->subHours(4))->orderBy('starts_at')->get()
             ->filter(fn ($s) => $s->status !== 'ended')->values();
+
+        $user = $request->user('sanctum');
+        if ($user) {
+            $item = WatchlistItem::where('user_id', $user->id)->where('movie_id', $movie->id)->first();
+            $data['me'] = [
+                'in_watchlist' => (bool) $item,
+                'is_watched' => $item?->is_watched ?? WatchHistory::where('user_id', $user->id)->where('movie_id', $movie->id)->exists(),
+                'review' => $movie->reviews()->where('user_id', $user->id)->first(),
+            ];
+        }
 
         return $data;
     }
@@ -159,5 +176,30 @@ class MovieController extends Controller
         }
 
         return response()->json(['id' => $movie->id], 201);
+    }
+
+    public function watched(Request $request, $id)
+    {
+        $movie = Movie::findOrFail($id);
+        $user = $request->user();
+        $source = $request->input('source', 'player');
+
+        $recent = WatchHistory::where('user_id', $user->id)->where('movie_id', $movie->id)
+            ->where('watched_at', '>', now()->subHour())->exists();
+
+        if (! $recent) {
+            WatchHistory::create([
+                'user_id' => $user->id,
+                'movie_id' => $movie->id,
+                'source' => in_array($source, ['player', 'screening', 'manual']) ? $source : 'player',
+                'watched_at' => now(),
+            ]);
+            Activity::log($user, 'watched', ['movie_id' => $movie->id]);
+        }
+
+        WatchlistItem::where('user_id', $user->id)->where('movie_id', $movie->id)
+            ->update(['is_watched' => true, 'watched_at' => now()]);
+
+        return response()->json(['message' => 'Added to your watch history.']);
     }
 }

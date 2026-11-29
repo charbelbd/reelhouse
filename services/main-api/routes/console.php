@@ -45,6 +45,46 @@ Artisan::command('reelhouse:install', function () {
     }
 })->purpose('Migrate, and seed the demo data if the database is empty');
 
+Artisan::command('reelhouse:remove-demo-films {--force : do not ask for confirmation}', function () {
+    $titles = [
+        'Northern Static',
+        'Saltwater Hymns',
+        'Rooftop Season',
+        'The Last Arcade',
+        'Glass Orbit',
+        'The Quiet House',
+        'Midnight Ledger',
+        'Paper Lanterns',
+        'Iron Coast',
+        'The Cartographer',
+        'Sound of Cedars',
+        'Double Booked',
+        'After the Rain',
+        'Dragonglass',
+        'Zero Hour Signal',
+        'The Understudy',
+        'Wild Frequencies',
+    ];
+
+    $films = Movie::whereIn('title', $titles)->whereNull('tmdb_id')->get();
+    if ($films->isEmpty()) {
+        $this->info('No demo films found. Nothing to do.');
+
+        return;
+    }
+
+    $this->line('These films will be deleted, with their reviews, screenings, watch history, list entries, posters and videos:');
+    $films->each(fn ($f) => $this->line(' - '.$f->title));
+    if (! $this->option('force') && ! $this->confirm('Delete them?', true)) {
+        $this->warn('Cancelled.');
+
+        return;
+    }
+
+    $films->each->delete();
+    $this->info($films->count().' demo films removed.');
+})->purpose('Delete the made-up demo films from the database');
+
 Artisan::command('reelhouse:import-recommended', function (\App\Services\TmdbService $tmdb) {
     if (! $tmdb->isConfigured()) {
         $this->error('TMDB is not configured. Add TMDB_API_KEY to the .env file, then run: docker compose up -d main-api');

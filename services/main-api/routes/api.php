@@ -65,6 +65,7 @@ Route::middleware(['auth:sanctum', 'not-banned'])->group(function () {
     Route::get('me/reviews', [ReviewController::class, 'mine']);
 
     Route::post('movies/tmdb/{tmdbId}', [MovieController::class, 'fromTmdb'])->whereNumber('tmdbId');
+    Route::post('movies/{id}/watched', [MovieController::class, 'watched'])->whereNumber('id');
 
     Route::post('movies/{id}/reviews', [ReviewController::class, 'store'])->whereNumber('id');
     Route::put('reviews/{id}', [ReviewController::class, 'update'])->whereNumber('id');
