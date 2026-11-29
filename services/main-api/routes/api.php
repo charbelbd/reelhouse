@@ -26,6 +26,7 @@ Route::get('auth/{provider}/callback', [SocialAuthController::class, 'callback']
 
 Route::get('movies', [MovieController::class, 'index']);
 Route::get('movies/{id}', [MovieController::class, 'show'])->whereNumber('id');
+Route::get('movies/{id}/similar', [MovieController::class, 'similar'])->whereNumber('id');
 Route::get('movies/{id}/reviews', [ReviewController::class, 'index'])->whereNumber('id');
 Route::get('genres', [MovieController::class, 'genres']);
 Route::get('people/{id}', [MovieController::class, 'person'])->whereNumber('id');
@@ -64,6 +65,8 @@ Route::middleware(['auth:sanctum', 'not-banned'])->group(function () {
     Route::delete('watchlist/{movieId}', [WatchlistController::class, 'destroy'])->whereNumber('movieId');
     Route::post('watchlist/{movieId}/toggle-watched', [WatchlistController::class, 'toggleWatched'])->whereNumber('movieId');
     Route::get('history', [WatchlistController::class, 'history']);
+
+    Route::get('recommendations', [RecommendationController::class, 'index']);
 
     Route::get('movie-nights', [MovieNightController::class, 'index']);
     Route::post('movie-nights', [MovieNightController::class, 'store']);

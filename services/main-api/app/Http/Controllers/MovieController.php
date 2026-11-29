@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Genre;
 use App\Models\Movie;
 use App\Models\Person;
+use App\Services\RecommendationClient;
 use App\Services\TmdbService;
 use Illuminate\Http\Request;
 use RuntimeException;
@@ -114,6 +115,21 @@ class MovieController extends Controller
             ->filter(fn ($s) => $s->status !== 'ended')->values();
 
         return $data;
+    }
+
+    public function similar($id, RecommendationClient $recommender)
+    {
+        $movie = Movie::findOrFail($id);
+        $results = $recommender->similar($movie, 8);
+
+        if ($results->isEmpty()) {
+            $genreIds = $movie->genres()->pluck('genres.id');
+            $results = Movie::with('genres')->where('id', '!=', $movie->id)
+                ->whereHas('genres', fn ($q) => $q->whereIn('genres.id', $genreIds))
+                ->orderByDesc('tmdb_rating')->take(8)->get();
+        }
+
+        return $results;
     }
 
     public function genres()
