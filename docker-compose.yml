@@ -49,6 +49,7 @@ services:
       MAIL_FROM_ADDRESS: hello@reelhouse.test
       MAIL_FROM_NAME: Reelhouse
       SENTIMENT_SERVICE_URL: http://sentiment-service:8000
+      RECOMMENDATION_SERVICE_URL: http://recommendation-service:8000
       TMDB_API_KEY: ${TMDB_API_KEY:-}
       TMDB_READ_TOKEN: ${TMDB_READ_TOKEN:-}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
@@ -65,6 +66,8 @@ services:
         condition: service_healthy
       sentiment-service:
         condition: service_healthy
+      recommendation-service:
+        condition: service_started
     healthcheck:
       test: ["CMD", "curl", "-fs", "http://localhost:8000/up"]
       interval: 10s
@@ -90,6 +93,19 @@ services:
       timeout: 5s
       retries: 60
       start_period: 30s
+
+  recommendation-service:
+    <<: *laravel
+    environment:
+      SERVICE_NAME: recommendation-service
+      DB_CONNECTION: sqlite
+      CACHE_STORE: array
+      SESSION_DRIVER: array
+      QUEUE_CONNECTION: sync
+      PHP_CLI_SERVER_WORKERS: 4
+    volumes:
+      - ./services/recommendation-service:/var/www/app
+      - recommendation_vendor:/var/www/app/vendor
 
   chat-service:
     <<: *laravel
@@ -179,4 +195,5 @@ volumes:
   mysql_data:
   main_api_vendor:
   sentiment_vendor:
+  recommendation_vendor:
   chat_vendor:
