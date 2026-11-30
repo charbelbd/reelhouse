@@ -1,9 +1,12 @@
 <?php
 
+use App\Http\Controllers\Admin\ReviewController as AdminReviewController;
 use App\Http\Controllers\Admin\ScreeningController as AdminScreeningController;
+use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\MovieController;
+use App\Http\Controllers\MovieListController;
 use App\Http\Controllers\MovieNightController;
 use App\Http\Controllers\RecommendationController;
 use App\Http\Controllers\ReviewController;
@@ -44,6 +47,8 @@ Route::get('screenings', [ScreeningController::class, 'index']);
 Route::get('screenings/{id}', [ScreeningController::class, 'show'])->whereNumber('id');
 Route::get('time', [ScreeningController::class, 'time']);
 
+Route::get('lists', [MovieListController::class, 'index']);
+Route::get('lists/{id}', [MovieListController::class, 'show'])->whereNumber('id');
 Route::get('users/{username}', [UserController::class, 'show'])->where('username', '[A-Za-z0-9_-]+');
 Route::get('users/{id}/followers', [UserController::class, 'followers'])->whereNumber('id');
 Route::get('users/{id}/following', [UserController::class, 'following'])->whereNumber('id');
@@ -64,6 +69,7 @@ Route::middleware(['auth:sanctum', 'not-banned'])->group(function () {
     Route::put('me/privacy', [AuthController::class, 'updatePrivacy']);
     Route::put('me/genres', [AuthController::class, 'updateGenres']);
     Route::get('me/reviews', [ReviewController::class, 'mine']);
+    Route::get('me/lists', [MovieListController::class, 'mine']);
 
     Route::post('movies/tmdb/{tmdbId}', [MovieController::class, 'fromTmdb'])->whereNumber('tmdbId');
     Route::post('movies/{id}/watched', [MovieController::class, 'watched'])->whereNumber('id');
@@ -77,6 +83,12 @@ Route::middleware(['auth:sanctum', 'not-banned'])->group(function () {
     Route::delete('watchlist/{movieId}', [WatchlistController::class, 'destroy'])->whereNumber('movieId');
     Route::post('watchlist/{movieId}/toggle-watched', [WatchlistController::class, 'toggleWatched'])->whereNumber('movieId');
     Route::get('history', [WatchlistController::class, 'history']);
+
+    Route::post('lists', [MovieListController::class, 'store']);
+    Route::put('lists/{id}', [MovieListController::class, 'update'])->whereNumber('id');
+    Route::delete('lists/{id}', [MovieListController::class, 'destroy'])->whereNumber('id');
+    Route::post('lists/{id}/movies/{movieId}', [MovieListController::class, 'addMovie'])->whereNumber(['id', 'movieId']);
+    Route::delete('lists/{id}/movies/{movieId}', [MovieListController::class, 'removeMovie'])->whereNumber(['id', 'movieId']);
 
     Route::get('users', [UserController::class, 'search']);
     Route::post('users/{id}/follow', [UserController::class, 'follow'])->whereNumber('id');
@@ -105,6 +117,16 @@ Route::middleware(['auth:sanctum', 'not-banned'])->group(function () {
     Route::get('rooms/{room}/access', [RoomController::class, 'access']);
 
     Route::middleware('admin')->prefix('admin')->group(function () {
+        Route::get('users', [AdminUserController::class, 'index']);
+        Route::post('users/bulk', [AdminUserController::class, 'bulk']);
+        Route::put('users/{id}', [AdminUserController::class, 'update'])->whereNumber('id');
+        Route::delete('users/{id}', [AdminUserController::class, 'destroy'])->whereNumber('id');
+
+        Route::get('reviews', [AdminReviewController::class, 'index']);
+        Route::post('reviews/bulk', [AdminReviewController::class, 'bulk']);
+        Route::put('reviews/{id}', [AdminReviewController::class, 'update'])->whereNumber('id');
+        Route::delete('reviews/{id}', [AdminReviewController::class, 'destroy'])->whereNumber('id');
+
         Route::get('screenings', [AdminScreeningController::class, 'index']);
         Route::post('screenings/bulk', [AdminScreeningController::class, 'bulk']);
         Route::post('screenings', [AdminScreeningController::class, 'store']);

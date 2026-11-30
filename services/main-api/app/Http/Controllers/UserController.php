@@ -53,6 +53,8 @@ class UserController extends Controller
                     ? $user->reviews()->where('is_hidden', false)->count() : null,
                 'watched' => ($isMe || $user->show_watch_activity)
                     ? $user->watchHistories()->distinct('movie_id')->count('movie_id') : null,
+                'lists' => ($isMe || $user->show_lists)
+                    ? $user->movieLists()->where('is_public', true)->count() : null,
             ],
         ];
 
@@ -64,12 +66,17 @@ class UserController extends Controller
             $profile['reviews']->each(fn ($review) => $review->makeHidden('rating'));
         }
 
+        $profile['lists'] = ($isMe || $user->show_lists)
+            ? $user->movieLists()->when(! $isMe, fn ($q) => $q->where('is_public', true))
+                ->with('movies:id,title,poster_url')->withCount('movies')->latest()->get()
+            : null;
+
         $profile['recently_watched'] = ($isMe || $user->show_watch_activity)
             ? $user->watchHistories()->with('movie:id,title,poster_url')->latest('watched_at')->take(10)->get()
             : null;
 
         $profile['activity'] = $this->visibleActivities(
-            $user->activities()->with([self::ACTIVITY_USER, 'movie:id,title,poster_url', 'targetUser:id,name,username'])->latest()->take(30)->get(),
+            $user->activities()->with([self::ACTIVITY_USER, 'movie:id,title,poster_url', 'movieList:id,title,is_public', 'targetUser:id,name,username'])->latest()->take(30)->get(),
             $isMe
         )->take(15)->values();
 
@@ -124,6 +131,7 @@ class UserController extends Controller
         $activities = Activity::with([
             self::ACTIVITY_USER,
             'movie:id,title,poster_url,release_date',
+            'movieList:id,title,is_public',
             'targetUser:id,name,username',
         ])
             ->whereIn('user_id', $followingIds)
