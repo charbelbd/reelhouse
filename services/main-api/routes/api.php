@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\ScreeningController as AdminScreeningController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\MovieController;
@@ -102,4 +103,12 @@ Route::middleware(['auth:sanctum', 'not-banned'])->group(function () {
     Route::get('calendar/movie-nights/{id}', [CalendarController::class, 'movieNight'])->whereNumber('id');
 
     Route::get('rooms/{room}/access', [RoomController::class, 'access']);
+
+    Route::middleware('admin')->prefix('admin')->group(function () {
+        Route::get('screenings', [AdminScreeningController::class, 'index']);
+        Route::post('screenings/bulk', [AdminScreeningController::class, 'bulk']);
+        Route::post('screenings', [AdminScreeningController::class, 'store']);
+        Route::put('screenings/{id}', [AdminScreeningController::class, 'update'])->whereNumber('id');
+        Route::delete('screenings/{id}', [AdminScreeningController::class, 'destroy'])->whereNumber('id');
+    });
 });
