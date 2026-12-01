@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\ActivityController as AdminActivityController;
 use App\Http\Controllers\Admin\MovieController as AdminMovieController;
 use App\Http\Controllers\Admin\ReviewController as AdminReviewController;
 use App\Http\Controllers\Admin\ScreeningController as AdminScreeningController;
@@ -120,6 +121,7 @@ Route::middleware(['auth:sanctum', 'not-banned'])->group(function () {
 
     Route::middleware('admin')->prefix('admin')->group(function () {
         Route::get('stats', [DashboardController::class, 'stats']);
+        Route::get('activity', [AdminActivityController::class, 'index']);
 
         Route::get('users', [AdminUserController::class, 'index']);
         Route::post('users/bulk', [AdminUserController::class, 'bulk']);
