@@ -128,6 +128,7 @@ class MovieController extends Controller
                 'in_watchlist' => (bool) $item,
                 'is_watched' => $item?->is_watched ?? WatchHistory::where('user_id', $user->id)->where('movie_id', $movie->id)->exists(),
                 'review' => $movie->reviews()->where('user_id', $user->id)->first(),
+                'list_ids' => $user->movieLists()->whereHas('movies', fn ($q) => $q->where('movies.id', $movie->id))->pluck('id'),
             ];
         }
 

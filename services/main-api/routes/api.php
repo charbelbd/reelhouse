@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\MovieController as AdminMovieController;
 use App\Http\Controllers\Admin\ReviewController as AdminReviewController;
 use App\Http\Controllers\Admin\ScreeningController as AdminScreeningController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
@@ -117,6 +119,8 @@ Route::middleware(['auth:sanctum', 'not-banned'])->group(function () {
     Route::get('rooms/{room}/access', [RoomController::class, 'access']);
 
     Route::middleware('admin')->prefix('admin')->group(function () {
+        Route::get('stats', [DashboardController::class, 'stats']);
+
         Route::get('users', [AdminUserController::class, 'index']);
         Route::post('users/bulk', [AdminUserController::class, 'bulk']);
         Route::put('users/{id}', [AdminUserController::class, 'update'])->whereNumber('id');
@@ -126,6 +130,15 @@ Route::middleware(['auth:sanctum', 'not-banned'])->group(function () {
         Route::post('reviews/bulk', [AdminReviewController::class, 'bulk']);
         Route::put('reviews/{id}', [AdminReviewController::class, 'update'])->whereNumber('id');
         Route::delete('reviews/{id}', [AdminReviewController::class, 'destroy'])->whereNumber('id');
+
+        Route::get('movies', [AdminMovieController::class, 'index']);
+        Route::post('movies/bulk', [AdminMovieController::class, 'bulk']);
+        Route::post('movies', [AdminMovieController::class, 'store']);
+        Route::get('movies/{id}', [AdminMovieController::class, 'show'])->whereNumber('id');
+        Route::post('movies/{id}', [AdminMovieController::class, 'update'])->whereNumber('id');
+        Route::delete('movies/{id}', [AdminMovieController::class, 'destroy'])->whereNumber('id');
+        Route::delete('movies/{id}/video', [AdminMovieController::class, 'removeVideo'])->whereNumber('id');
+        Route::post('movies/import/{tmdbId}', [AdminMovieController::class, 'import'])->whereNumber('tmdbId');
 
         Route::get('screenings', [AdminScreeningController::class, 'index']);
         Route::post('screenings/bulk', [AdminScreeningController::class, 'bulk']);
