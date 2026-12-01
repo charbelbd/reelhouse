@@ -1,0 +1,209 @@
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import {
+  ArrowRight, Bookmark, CalendarDays, CloudSun, House, Compass, Film, Library, LogOut, MapPin, Menu as MenuIcon,
+  PartyPopper, Settings, ShieldCheck, User, Users, X, Github,
+} from 'lucide-react'
+import { useAuth } from '../lib/auth'
+import { api } from '../lib/api'
+import Veins from './Veins'
+import { Button, Drawer, IconButton, Menu } from './system'
+
+export function Logo({ className = 'brand__mark' }) {
+  return (
+    <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
+      <circle cx="32" cy="32" r="22" fill="none" stroke="currentColor" strokeWidth="6" />
+      <circle cx="32" cy="32" r="6" fill="var(--primary)" />
+      <circle cx="32" cy="18" r="4.5" fill="currentColor" /><circle cx="32" cy="46" r="4.5" fill="currentColor" />
+      <circle cx="18" cy="32" r="4.5" fill="currentColor" /><circle cx="46" cy="32" r="4.5" fill="currentColor" />
+    </svg>
+  )
+}
+
+export function UserMenu({ admin = false }) {
+  const { user, logout } = useAuth()
+  const navigate = useNavigate()
+  const doLogout = async () => { await logout(); navigate('/') }
+  return (
+    <Menu
+      label="Account"
+      trigger={<button className="avatar-btn" aria-label="Open account menu"><span className="avatar avatar--sm">{user.name?.[0]?.toUpperCase()}</span></button>}
+      header={<><strong>{user.name}</strong><span>@{user.username}{user.is_admin ? ' · Administrator' : ''}</span></>}
+      items={[
+        user.is_admin && (admin ? { label: 'Back to the site', icon: Film, to: '/' } : { label: 'Admin panel', icon: ShieldCheck, to: '/admin' }),
+        'sep',
+        { label: 'Log out', icon: LogOut, onClick: doLogout },
+      ]}
+    />
+  )
+}
+
+const PRIMARY = [
+  { to: '/', label: 'Home', icon: House, end: true },
+]
+const MEMBER = [
+]
+
+function useScrollState() {
+  const [scrolled, setScrolled] = useState(false)
+  const bar = useRef(null)
+  useEffect(() => {
+    let frame = 0
+    const update = () => {
+      frame = 0
+      const y = window.scrollY
+      setScrolled(y > 8)
+      const max = document.documentElement.scrollHeight - window.innerHeight
+      if (bar.current) bar.current.style.transform = `scaleX(${max > 0 ? Math.min(y / max, 1) : 0})`
+    }
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(update) }
+    update()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+    return () => { window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); cancelAnimationFrame(frame) }
+  }, [])
+  return [scrolled, bar]
+}
+
+function MainNav({ links }) {
+  const track = useRef(null)
+  const refs = useRef({})
+  const location = useLocation()
+  const [active, setActive] = useState(null)
+  const [hover, setHover] = useState(null)
+
+  const measure = useCallback((el) => (el ? { x: el.offsetLeft, w: el.offsetWidth } : null), [])
+  const activeEl = () => Object.entries(refs.current).find(([to]) => location.pathname === to || (to !== '/' && location.pathname.startsWith(to + '/')))?.[1]
+
+  useLayoutEffect(() => {
+    const sync = () => setActive(measure(activeEl()))
+    sync()
+    document.fonts?.ready.then(sync)
+    window.addEventListener('resize', sync)
+    return () => window.removeEventListener('resize', sync)
+  }, [location.pathname, links.length])
+
+  const onMove = (e) => {
+    const r = track.current.getBoundingClientRect()
+    track.current.style.setProperty('--mx', `${e.clientX - r.left}px`)
+  }
+
+  return (
+    <nav className="main-nav" aria-label="Main" ref={track} onMouseMove={onMove} onMouseLeave={() => { setHover(null); track.current?.style.setProperty('--mx', '-200px') }}>
+      <span className={`main-nav__active ${active ? 'is-on' : ''}`} aria-hidden style={active ? { transform: `translateX(${active.x}px)`, width: active.w } : undefined} />
+      <span className={`main-nav__hover ${hover ? 'is-on' : ''}`} aria-hidden style={hover ? { transform: `translateX(${hover.x}px)`, width: hover.w } : active ? { transform: `translateX(${active.x}px)`, width: active.w } : undefined} />
+      {links.map((l) => (
+        <NavLink
+          key={l.to} to={l.to} end={l.end} className="nav-link"
+          ref={(el) => { refs.current[l.to] = el }}
+          onMouseEnter={(e) => setHover(measure(e.currentTarget))}
+          onFocus={(e) => setHover(measure(e.currentTarget))}
+          onBlur={() => setHover(null)}
+        >
+          <span className="nav-link__icon"><l.icon size={14} aria-hidden /></span>
+          <span>{l.label}</span>
+        </NavLink>
+      ))}
+    </nav>
+  )
+}
+
+export default function Layout() {
+  const { user } = useAuth()
+  const [open, setOpen] = useState(false)
+  const location = useLocation()
+  useEffect(() => { setOpen(false); if (!location.hash) window.scrollTo(0, 0) }, [location.pathname])
+  const links = [...PRIMARY, ...(user ? MEMBER : [])]
+  const [scrolled, progress] = useScrollState()
+
+  return (
+    <>
+      <Veins />
+      <a href="#main" className="skip-link">Skip to content</a>
+      <header className={`site-header ${scrolled ? 'is-scrolled' : ''}`}>
+        <div className="container site-header__inner">
+          <IconButton className="menu-toggle" label="Open menu" icon={MenuIcon} onClick={() => setOpen(true)} tip={false} />
+          <Link to="/" className="brand brand--nav" aria-label="Reelhouse home"><Logo /><span className="brand__text">Reelhouse</span></Link>
+          <MainNav links={links} />
+          <div className="site-header__actions">
+            {user ? (
+              <>
+                <UserMenu />
+              </>
+            ) : (
+              <>
+                <Button variant="ghost" to="/login" state={{ from: location.pathname }} className="hide-mobile">Log in</Button>
+                <Button variant="primary" to="/register" className="btn--cta" iconRight={ArrowRight}>Join free</Button>
+              </>
+            )}
+          </div>
+        </div>
+        <span className="site-header__progress" ref={progress} aria-hidden />
+      </header>
+
+      <Drawer open={open} onClose={() => setOpen(false)} label="Main">
+        <div className="drawer__head">
+          <Link to="/" className="brand"><Logo /><span className="brand__text">Reelhouse</span></Link>
+          <IconButton label="Close menu" icon={X} onClick={() => setOpen(false)} tip={false} />
+        </div>
+        {links.map((l, i) => (
+          <NavLink key={l.to} to={l.to} end={l.end} className="nav-link drawer__item" style={{ '--i': i }}><span className="nav-link__icon"><l.icon size={17} aria-hidden /></span>{l.label}</NavLink>
+        ))}
+        <div className="drawer__group">
+          {user ? (
+            <>
+              {user.is_admin && <NavLink to="/admin" className="nav-link"><span className="nav-link__icon"><ShieldCheck size={17} aria-hidden /></span>Admin panel</NavLink>}
+            </>
+          ) : (
+            <>
+              <Button variant="primary" to="/register" block>Create a free account</Button>
+              <Button variant="outline" to="/login" block>Log in</Button>
+            </>
+          )}
+        </div>
+      </Drawer>
+
+      <main id="main" tabIndex={-1}>
+        <Outlet />
+      </main>
+
+      <footer className="site-footer">
+        <div className="container">
+          <div className="site-footer__grid">
+            <div className="site-footer__about">
+              <Link to="/" className="brand"><Logo /><span className="brand__text">Reelhouse</span></Link>
+              <p>Live screenings with a chat, a catalog you can watch any time, and recommendations that fit your mood.</p>
+              <div className="site-footer__social">
+                <IconButton label="Reelhouse on GitHub" icon={Github} href="https://github.com/charbelbd/reelhouse" target="_blank" rel="noreferrer" />
+              </div>
+            </div>
+            <nav aria-label="Watch">
+              <h2>Watch</h2>
+              <ul>
+              </ul>
+            </nav>
+            <nav aria-label="Account">
+              <h2>Account</h2>
+              <ul>
+                {user ? (
+                  <>
+                  </>
+                ) : (
+                  <>
+                    <li><Link to="/login">Log in</Link></li>
+                    <li><Link to="/register">Create an account</Link></li>
+                    <li><Link to="/forgot-password">Forgot password</Link></li>
+                  </>
+                )}
+              </ul>
+            </nav>
+          </div>
+          <div className="site-footer__base">
+            <span>© {new Date().getFullYear()} Reelhouse. A Web 2 course project.</span>
+            <span>Film data from TMDB · Weather by Open-Meteo · Maps © OpenStreetMap contributors</span>
+          </div>
+        </div>
+      </footer>
+    </>
+  )
+}
