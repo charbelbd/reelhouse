@@ -6,6 +6,7 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../lib/auth'
 import { api } from '../lib/api'
+import Avatar from './Avatar'
 import Veins from './Veins'
 import { Button, Drawer, IconButton, Menu } from './system'
 
@@ -27,9 +28,10 @@ export function UserMenu({ admin = false }) {
   return (
     <Menu
       label="Account"
-      trigger={<button className="avatar-btn" aria-label="Open account menu"><span className="avatar avatar--sm">{user.name?.[0]?.toUpperCase()}</span></button>}
+      trigger={<button className="avatar-btn" aria-label="Open account menu"><Avatar user={user} /></button>}
       header={<><strong>{user.name}</strong><span>@{user.username}{user.is_admin ? ' · Administrator' : ''}</span></>}
       items={[
+        !admin && { label: 'Settings', icon: Settings, to: '/settings' },
         user.is_admin && (admin ? { label: 'Back to the site', icon: Film, to: '/' } : { label: 'Admin panel', icon: ShieldCheck, to: '/admin' }),
         'sep',
         { label: 'Log out', icon: LogOut, onClick: doLogout },
@@ -152,6 +154,7 @@ export default function Layout() {
         <div className="drawer__group">
           {user ? (
             <>
+              <NavLink to="/settings" className="nav-link"><span className="nav-link__icon"><Settings size={17} aria-hidden /></span>Settings</NavLink>
               {user.is_admin && <NavLink to="/admin" className="nav-link"><span className="nav-link__icon"><ShieldCheck size={17} aria-hidden /></span>Admin panel</NavLink>}
             </>
           ) : (
@@ -187,6 +190,7 @@ export default function Layout() {
               <ul>
                 {user ? (
                   <>
+                    <li><Link to="/settings">Settings</Link></li>
                   </>
                 ) : (
                   <>
