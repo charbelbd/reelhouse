@@ -42,6 +42,7 @@ export function UserMenu({ admin = false }) {
 
 const PRIMARY = [
   { to: '/', label: 'Home', icon: House, end: true },
+  { to: '/schedule', label: 'Showtimes', icon: CalendarDays },
   { to: '/browse', label: 'Browse', icon: Film },
   { to: '/discover', label: 'Discover', icon: Compass },
 ]
@@ -67,6 +68,18 @@ function useScrollState() {
     return () => { window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); cancelAnimationFrame(frame) }
   }, [])
   return [scrolled, bar]
+}
+
+function useLiveScreening() {
+  const [live, setLive] = useState(null)
+  useEffect(() => {
+    let alive = true
+    const load = () => api.get('/screenings').then((r) => { if (alive) setLive(r.data?.live?.[0] || null) }).catch(() => {})
+    load()
+    const t = setInterval(load, 60000)
+    return () => { alive = false; clearInterval(t) }
+  }, [])
+  return live
 }
 
 function MainNav({ links }) {
@@ -119,6 +132,7 @@ export default function Layout() {
   useEffect(() => { setOpen(false); if (!location.hash) window.scrollTo(0, 0) }, [location.pathname])
   const links = [...PRIMARY, ...(user ? MEMBER : [])]
   const [scrolled, progress] = useScrollState()
+  const live = useLiveScreening()
 
   return (
     <>
@@ -130,6 +144,12 @@ export default function Layout() {
           <Link to="/" className="brand brand--nav" aria-label="Reelhouse home"><Logo /><span className="brand__text">Reelhouse</span></Link>
           <MainNav links={links} />
           <div className="site-header__actions">
+            {live && (
+              <Link to={`/screenings/${live.id}`} className="live-pill" aria-label={`Live now: ${live.movie?.title || live.title || 'a screening'}. Join`}>
+                <span className="live-dot" aria-hidden /><span className="live-pill__label">Live</span>
+                <span className="live-pill__title">{live.movie?.title || live.title}</span>
+              </Link>
+            )}
             {user ? (
               <>
                 <UserMenu />
@@ -185,6 +205,7 @@ export default function Layout() {
             <nav aria-label="Watch">
               <h2>Watch</h2>
               <ul>
+                <li><Link to="/schedule">Showtimes</Link></li>
                 <li><Link to="/browse">Browse films</Link></li>
                 <li><Link to="/discover">Discover</Link></li>
               </ul>
