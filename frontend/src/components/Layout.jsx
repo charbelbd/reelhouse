@@ -42,6 +42,8 @@ export function UserMenu({ admin = false }) {
 
 const PRIMARY = [
   { to: '/', label: 'Home', icon: House, end: true },
+  { to: '/browse', label: 'Browse', icon: Film },
+  { to: '/discover', label: 'Discover', icon: Compass },
 ]
 const MEMBER = [
 ]
@@ -183,6 +185,8 @@ export default function Layout() {
             <nav aria-label="Watch">
               <h2>Watch</h2>
               <ul>
+                <li><Link to="/browse">Browse films</Link></li>
+                <li><Link to="/discover">Discover</Link></li>
               </ul>
             </nav>
             <nav aria-label="Account">

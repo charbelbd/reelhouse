@@ -3,8 +3,13 @@ import { Route, Routes, useLocation } from 'react-router-dom'
 import Layout from './components/Layout'
 import { RequireAuth, PageSkeleton } from './components/Ui'
 import { ErrorBoundary, Forbidden, NotFound, ServerError } from './pages/Errors'
+import Browse from './pages/Browse'
+import Discover from './pages/Discover'
+import TmdbMovie from './pages/TmdbMovie'
+import Person from './pages/Person'
 import Settings from './pages/Settings'
 import { Login, Register, ForgotPassword, ResetPassword, VerifyEmail, AuthCallback } from './pages/Auth'
+const AdminLayout = lazy(() => import('./pages/admin/AdminLayout'))
 
 function Welcome() {
   return (
@@ -23,6 +28,10 @@ export default function App() {
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<Welcome />} />
+        <Route path="browse" element={<Browse />} />
+        <Route path="discover" element={<Discover />} />
+        <Route path="discover/:tmdbId" element={<TmdbMovie />} />
+        <Route path="people/:id" element={<Person />} />
 
         <Route path="settings" element={<RequireAuth><Settings /></RequireAuth>} />
 
@@ -38,6 +47,10 @@ export default function App() {
         <Route path="*" element={<NotFound />} />
       </Route>
 
+      <Route path="admin" element={<RequireAuth admin><AdminLayout /></RequireAuth>}>
+        <Route index element={<div className="admin-page"><h1>Admin</h1><p className="muted">The dashboard is on its way.</p></div>} />
+        <Route path="*" element={<NotFound />} />
+      </Route>
     </Routes>
     </Suspense>
     </ErrorBoundary>
