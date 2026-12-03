@@ -44,11 +44,14 @@ services:
       QUEUE_CONNECTION: sync
       FILESYSTEM_DISK: public
       PHP_CLI_SERVER_WORKERS: 8
-      MAIL_MAILER: smtp
-      MAIL_HOST: mailpit
-      MAIL_PORT: 1025
-      MAIL_FROM_ADDRESS: hello@reelhouse.test
-      MAIL_FROM_NAME: Reelhouse
+      MAIL_MAILER: ${MAIL_MAILER:-smtp}
+      MAIL_HOST: ${MAIL_HOST:-mailpit}
+      MAIL_PORT: ${MAIL_PORT:-1025}
+      MAIL_SCHEME: ${MAIL_SCHEME:-}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-hello@reelhouse.test}
+      MAIL_FROM_NAME: ${MAIL_FROM_NAME:-Reelhouse}
       SENTIMENT_SERVICE_URL: http://sentiment-service:8000
       RECOMMENDATION_SERVICE_URL: http://recommendation-service:8000
       TMDB_API_KEY: ${TMDB_API_KEY:-}
