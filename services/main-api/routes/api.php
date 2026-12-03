@@ -68,6 +68,8 @@ Route::middleware(['auth:sanctum', 'not-banned'])->group(function () {
     Route::post('logout', [AuthController::class, 'logout']);
     Route::get('me', [AuthController::class, 'me']);
     Route::put('me', [AuthController::class, 'updateProfile']);
+    Route::post('me/avatar', [AuthController::class, 'uploadAvatar'])->middleware('throttle:10,1');
+    Route::delete('me/avatar', [AuthController::class, 'removeAvatar']);
     Route::put('me/password', [AuthController::class, 'changePassword']);
     Route::put('me/privacy', [AuthController::class, 'updatePrivacy']);
     Route::put('me/genres', [AuthController::class, 'updateGenres']);
