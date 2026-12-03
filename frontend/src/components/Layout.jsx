@@ -7,6 +7,7 @@ import {
 import { useAuth } from '../lib/auth'
 import { api } from '../lib/api'
 import Avatar from './Avatar'
+import NotificationListener from './NotificationListener'
 import Veins from './Veins'
 import { moodIcon, readWeather } from './WeatherPicks'
 import { Button, Drawer, IconButton, Menu } from './system'
@@ -232,6 +233,7 @@ export default function Layout() {
         </div>
       </Drawer>
 
+      <NotificationListener />
       <main id="main" tabIndex={-1}>
         <Outlet />
       </main>
