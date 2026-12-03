@@ -37,8 +37,8 @@ class RoomController extends Controller
         }
 
         $night = MovieNight::findOrFail($id);
-        $allowed = $night->isParticipant($user);
+        $allowed = $night->canView($user);
 
-        return response()->json(['allowed' => $allowed, 'title' => $night->title], $allowed ? 200 : 403);
+        return response()->json(['allowed' => $allowed, 'title' => $night->title, 'read_only' => $night->isOver()], $allowed ? 200 : 403);
     }
 }

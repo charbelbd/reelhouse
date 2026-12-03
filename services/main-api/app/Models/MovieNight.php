@@ -50,4 +50,25 @@ class MovieNight extends Model
         return $this->host_id === $user->id
             || $this->invites()->where('user_id', $user->id)->exists();
     }
+
+    // A night is over when the host ended it, or 6 hours after it was scheduled.
+    public function isOver(): bool
+    {
+        return $this->status === 'ended' || $this->scheduled_at->lt(now()->subHours(6));
+    }
+
+    // Who can still open the night: once it is over, only the host and the guests who accepted.
+    public function canView(User $user): bool
+    {
+        if ($this->host_id === $user->id) {
+            return true;
+        }
+
+        $status = $this->invites()->where('user_id', $user->id)->value('status');
+        if (! $status) {
+            return false;
+        }
+
+        return $this->isOver() ? $status === 'accepted' : true;
+    }
 }

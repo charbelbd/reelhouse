@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { CalendarPlus, Check, Lock, MapPin, Play, Plus, RotateCcw, Trash2, Trophy, UserPlus, Video, Vote, X } from 'lucide-react'
+import { CalendarCheck, CalendarPlus, Check, Lock, MapPin, Play, Plus, RotateCcw, Trash2, Trophy, UserPlus, Video, Vote, X } from 'lucide-react'
 import { api, download, errorMessage } from '../lib/api'
 import { useApi } from '../lib/hooks'
 import { useAuth } from '../lib/auth'
@@ -38,7 +38,8 @@ export default function Night() {
   if (loading && !n) return <div className="container page"><PageSkeleton /></div>
   if (error) return <div className="container page"><EmptyState icon={Lock} title="You can’t open this movie night" action={<Button to="/nights" variant="primary">Your movie nights</Button>}>{error}</EmptyState></div>
 
-  const voting = n.status === 'voting'
+  const over = n.is_over
+  const voting = n.status === 'voting' && !over
   const canVote = n.my_status !== 'declined' && n.my_status !== 'pending'
   const startScreening = async () => {
     const res = await act('start', () => api.post(`/movie-nights/${id}/start`), 'The screening is starting.')
@@ -52,6 +53,10 @@ export default function Night() {
       navigate('/nights')
     } catch (e) { toast(errorMessage(e), 'error') }
   }
+  const endNight = async () => {
+    if (!(await confirm({ title: `End “${n.title}”?`, message: 'Voting, invitations and the group chat will close. Everyone can still read the chat.', confirmLabel: 'End movie night', tone: 'danger' }))) return
+    act('end', () => api.post(`/movie-nights/${id}/end`))
+  }
   const closeVote = async () => {
     if (!(await confirm({ title: 'Close the vote?', message: 'The film with the most votes wins. You can reopen the vote later.', confirmLabel: 'Close and pick winner' }))) return
     act('close', () => api.post(`/movie-nights/${id}/close`))
@@ -64,18 +69,21 @@ export default function Night() {
         title={n.title}
         description={`${fmtDay(n.scheduled_at)} at ${fmtTime(n.scheduled_at)} · hosted by ${n.is_host ? 'you' : n.host.name}`}
         actions={<>
-          <Button size="sm" icon={CalendarPlus} onClick={() => download(`/calendar/movie-nights/${id}`, `movie-night-${id}.ics`)}>Add to calendar</Button>
+          {!over && <Button size="sm" icon={CalendarPlus} onClick={() => download(`/calendar/movie-nights/${id}`, `movie-night-${id}.ics`)}>Add to calendar</Button>}
+          {n.is_host && !over && <Button size="sm" icon={CalendarCheck} loading={busy === 'end'} onClick={endNight}>End night</Button>}
           {n.is_host && <Button size="sm" variant="danger-ghost" icon={Trash2} onClick={destroy}>Delete</Button>}
         </>}
       />
       <div className="cluster" style={{ marginTop: -16 }}>
-        <Badge tone={voting ? 'info' : 'success'} icon={voting ? Vote : Trophy}>{voting ? 'Voting open' : 'Film chosen'}</Badge>
+        {over
+          ? <Badge icon={CalendarCheck}>Ended</Badge>
+          : <Badge tone={voting ? 'info' : 'success'} icon={voting ? Vote : Trophy}>{voting ? 'Voting open' : 'Film chosen'}</Badge>}
         {n.location && <span className="text-sm muted cluster" style={{ '--gap': '4px' }}><MapPin size={14} aria-hidden />{n.location}</span>}
         {n.meeting_link && <a className="text-sm cluster" style={{ '--gap': '4px' }} href={n.meeting_link} target="_blank" rel="noreferrer"><Video size={14} aria-hidden />Join the call</a>}
       </div>
       {n.description && <p className="mt-4">{n.description}</p>}
 
-      {n.my_status === 'pending' && (
+      {n.my_status === 'pending' && !over && (
         <Card className="card--accent mt-5">
           <div className="cluster cluster--between">
             <span><strong>{n.host.name}</strong> invited you. Are you coming?</span>
@@ -97,9 +105,9 @@ export default function Night() {
                   <Badge tone="success" icon={Trophy}>The group chose</Badge>
                   <h2 className="mt-2"><Link to={`/movies/${n.winner.id}`} style={{ color: 'inherit' }}>{n.winner.title}</Link></h2>
                   <div className="cluster mt-4">
-                    {n.screening && <Button to={`/screenings/${n.screening.id}`} variant="primary" icon={Play}>Join the screening</Button>}
+                    {n.screening && !over && <Button to={`/screenings/${n.screening.id}`} variant="primary" icon={Play}>Join the screening</Button>}
                     {n.can_start && <Button variant={n.screening ? 'outline' : 'primary'} icon={Play} loading={busy === 'start'} onClick={startScreening}>{n.screening ? 'Restart for everyone' : 'Start watching together'}</Button>}
-                    {n.is_host && <Button variant="ghost" icon={RotateCcw} loading={busy === 'reopen'} onClick={() => act('reopen', () => api.post(`/movie-nights/${id}/reopen`), 'Voting is open again.')}>Reopen vote</Button>}
+                    {n.is_host && !over && <Button variant="ghost" icon={RotateCcw} loading={busy === 'reopen'} onClick={() => act('reopen', () => api.post(`/movie-nights/${id}/reopen`), 'Voting is open again.')}>Reopen vote</Button>}
                   </div>
                   {!n.winner.has_video && <p className="text-sm muted mt-4">This film can’t be streamed on Reelhouse, so watch it together with your own copy or on the call.</p>}
                 </div>
@@ -111,7 +119,7 @@ export default function Night() {
             <h2>{voting ? 'Vote for the film' : 'Final votes'}</h2>
             {voting && canVote && <Button size="sm" icon={Plus} onClick={() => setAdding(true)}>Suggest a film</Button>}
           </div>
-          {n.candidates.length === 0 && <EmptyState icon={Vote} title="The ballot is empty" action={voting && canVote && <Button variant="primary" icon={Plus} onClick={() => setAdding(true)}>Suggest the first film</Button>}>Add a few options so everyone can vote.</EmptyState>}
+          {n.candidates.length === 0 && <EmptyState icon={Vote} title="The ballot is empty" action={voting && canVote && <Button variant="primary" icon={Plus} onClick={() => setAdding(true)}>Suggest the first film</Button>}>{over ? 'No films were suggested for this night.' : 'Add a few options so everyone can vote.'}</EmptyState>}
           <div className="ballot">
             {n.candidates.map((c) => {
               const pct = n.total_votes ? Math.round((c.votes_count / n.total_votes) * 100) : 0
@@ -145,13 +153,13 @@ export default function Night() {
         </div>
 
         <div className="stack">
-          <Card title={`Guests (${n.invites.length + 1})`} actions={n.is_host && <Button size="sm" icon={UserPlus} onClick={() => setInviting(true)}>Invite</Button>}>
+          <Card title={`Guests (${n.invites.length + 1})`} actions={n.is_host && !over && <Button size="sm" icon={UserPlus} onClick={() => setInviting(true)}>Invite</Button>}>
             <div className="guest"><Avatar user={n.host} size="sm" /><span className="grow">{n.host.name}</span><InviteBadge status="host" /></div>
             {n.invites.map((i) => (
               <div key={i.id} className="guest"><Avatar user={i.user} size="sm" /><Link to={`/u/${i.user.username}`} className="grow">{i.user.name}</Link><InviteBadge status={i.status} /></div>
             ))}
           </Card>
-          <Chat room={n.room} title="Group chat" height="420px" />
+          <Chat room={n.room} title="Group chat" height="420px" readOnly={over} />
         </div>
       </div>
 
