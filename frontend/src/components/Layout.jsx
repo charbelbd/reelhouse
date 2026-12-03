@@ -8,6 +8,7 @@ import { useAuth } from '../lib/auth'
 import { api } from '../lib/api'
 import Avatar from './Avatar'
 import Veins from './Veins'
+import { moodIcon, readWeather } from './WeatherPicks'
 import { Button, Drawer, IconButton, Menu } from './system'
 
 export function Logo({ className = 'brand__mark' }) {
@@ -82,6 +83,16 @@ function useLiveScreening() {
   return live
 }
 
+function useWeatherChip() {
+  const [w, setW] = useState(readWeather)
+  useEffect(() => {
+    const on = (e) => setW(e.detail)
+    window.addEventListener('reelhouse-weather', on)
+    return () => window.removeEventListener('reelhouse-weather', on)
+  }, [])
+  return w
+}
+
 function MainNav({ links }) {
   const track = useRef(null)
   const refs = useRef({})
@@ -133,6 +144,8 @@ export default function Layout() {
   const links = [...PRIMARY, ...(user ? MEMBER : [])]
   const [scrolled, progress] = useScrollState()
   const live = useLiveScreening()
+  const weather = useWeatherChip()
+  const WeatherIcon = moodIcon(weather?.mood, weather?.day ?? true)
 
   return (
     <>
@@ -150,6 +163,16 @@ export default function Layout() {
                 <span className="live-pill__title">{live.movie?.title || live.title}</span>
               </Link>
             )}
+            <div className="near hide-mobile" role="group" aria-label="Near you">
+              {weather && (
+                <Link to="/weather" className="near__part near__wx" data-mood={weather.mood} aria-label={`${weather.label}, ${weather.temp} degrees. See films for this weather`} title="Films for your weather">
+                  <WeatherIcon size={15} aria-hidden /><span className="num">{weather.temp}°</span>
+                </Link>
+              )}
+              <NavLink to="/cinemas" className="near__part near__cin" aria-label="Find cinemas near you" title="Find cinemas near you">
+                <span className="near__pin"><MapPin size={15} aria-hidden /></span><span className="near__label">Cinemas</span>
+              </NavLink>
+            </div>
             {user ? (
               <>
                 <UserMenu />
@@ -173,6 +196,19 @@ export default function Layout() {
         {links.map((l, i) => (
           <NavLink key={l.to} to={l.to} end={l.end} className="nav-link drawer__item" style={{ '--i': i }}><span className="nav-link__icon"><l.icon size={17} aria-hidden /></span>{l.label}</NavLink>
         ))}
+        <div className="drawer__near" style={{ '--i': links.length }}>
+          <span className="drawer__near-title">Near you</span>
+          <div className="drawer__near-grid">
+            <Link to="/cinemas" className="near-card">
+              <span className="near-card__icon"><MapPin size={18} aria-hidden /></span>
+              <span><strong>Cinemas</strong><small>Nearby</small></span>
+            </Link>
+            <Link to="/weather" className="near-card" data-mood={weather?.mood}>
+              <span className="near-card__icon"><WeatherIcon size={18} aria-hidden /></span>
+              <span><strong>{weather ? `${weather.temp}°` : 'Weather'}</strong><small>Today’s picks</small></span>
+            </Link>
+          </div>
+        </div>
         <div className="drawer__group">
           {user ? (
             <>
@@ -208,6 +244,7 @@ export default function Layout() {
                 <li><Link to="/schedule">Showtimes</Link></li>
                 <li><Link to="/browse">Browse films</Link></li>
                 <li><Link to="/discover">Discover</Link></li>
+                <li><Link to="/cinemas">Cinemas near you</Link></li>
               </ul>
             </nav>
             <nav aria-label="Account">

@@ -99,6 +99,30 @@ The "view" is the React app.
 
 ---
 
+## 3. Features → where the code is
+
+| Requirement | Backend | Frontend page |
+|---|---|---|
+| 1. Auth, profile, password, social login | `AuthController`, `SocialAuthController` | `pages/Auth.jsx`, `Settings.jsx` |
+| 2. Movie database, search, filter, sort | `MovieController@index/show` | `Browse.jsx`, `Movie.jsx` |
+| 3. External movie API (TMDB) | `Services/TmdbService`, `TmdbController` | `Discover.jsx`, `TmdbMovie.jsx` |
+| 4. Ratings & reviews + moderation | `ReviewController`, `Admin/ReviewController` | `Movie.jsx`, `admin/Reviews.jsx` |
+| 5. Watchlist & history | `WatchlistController` | `Watchlist.jsx` |
+| 6. Recommendations | `recommendation-service`, `RecommendationClient` | Home, Movie ("If you liked this") |
+| 7. Weather / Maps / Sentiment / Calendar / Real-time | `WeatherService`, `CinemaService`, `sentiment-service`, `CalendarService`, `chat-service` | Home, `Cinemas.jsx`, `Chat.jsx` |
+| 8. Custom lists | `MovieListController` | `Lists.jsx`, `ListDetail.jsx` |
+| 9. Follow users, feed, privacy | `UserController` | `Feed.jsx`, `Profile.jsx`, `Settings.jsx` |
+| 10. Movie night planner | `MovieNightController` | `Nights.jsx`, `Night.jsx` |
+| 11. Admin dashboard | `Admin/*Controller` | `pages/admin/*` |
+| Live screenings (our extra) | `ScreeningController`, `Admin/ScreeningController` | `Schedule.jsx`, `Screening.jsx` |
+
+### How the live screening stays in sync
+The server stores only the start time. Each browser asks the server for its clock (`/api/time`),
+then the player position is always `server time now − start time`. Every second the player checks
+the difference and corrects it if it is more than 1.5 s. Late viewers land at the right moment.
+
+---
+
 ## 4. Useful commands
 
 Run them with `docker compose exec <service> ...`:
@@ -112,6 +136,37 @@ docker compose exec main-api php artisan reelhouse:remove-demo-films  # delete t
 docker compose exec main-api php artisan tinker                       # play with the models
 docker compose logs -f main-api                                       # see the logs of one service
 ```
+
+**Postman**: import `postman/Reelhouse.postman_collection.json`, run *1. Auth → Login as Maya*
+and *Login as admin* first (they save the tokens), then any request.
+
+### Design system (UI)
+
+- **Tokens** (colours, type scale, spacing, radius, shadows, motion, black + blue dark theme by default, light option): top of `frontend/src/styles.css`.
+- **Components** (Button, Field, DataTable, Modal, useConfirm, Menu, Tabs, Skeleton, EmptyState, ErrorState, PageHeader…): `frontend/src/components/system/`. Import them from `components/Ui`.
+- **Icons**: `lucide-react` only. **Font**: Inter (variable).
+- Use `useConfirm()` for every destructive action, never `window.confirm`.
+- The admin panel has its own layout (`pages/admin/AdminLayout.jsx`). Every change made there is written to the `admin_actions` table and shown in **Admin → Activity log**.
+
+### Changing the React code
+
+The site at :8080 shows the version **built inside the gateway image**. While you work on the React code:
+
+```bash
+cd frontend
+npm install        # first time only (Node.js must be installed on your PC)
+npm run dev        # http://localhost:5173 with instant reload (Docker must be running)
+```
+
+When you are happy, rebuild the gateway so :8080 shows it too:
+
+```bash
+docker compose up -d --build gateway
+```
+
+PHP code needs nothing: save the file and refresh, the services read it directly.
+
+---
 
 ## 5. Problems?
 
