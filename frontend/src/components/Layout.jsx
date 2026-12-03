@@ -52,6 +52,7 @@ const PRIMARY = [
 ]
 const MEMBER = [
   { to: '/feed', label: 'Friends', icon: Users },
+  { to: '/nights', label: 'Movie nights', icon: PartyPopper },
 ]
 
 function useScrollState() {
@@ -259,6 +260,7 @@ export default function Layout() {
               <ul>
                 <li><Link to="/lists">Lists</Link></li>
                 <li><Link to="/feed">Friends</Link></li>
+                <li><Link to="/nights">Movie nights</Link></li>
               </ul>
             </nav>
             <nav aria-label="Account">
