@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Heart, KeyRound, Shield, User } from 'lucide-react'
 import { api, errorMessage, fieldErrors } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { useApi } from '../lib/hooks'
+import Avatar from '../components/Avatar'
 import { Link } from 'react-router-dom'
 import { Alert, Button, Card, Field, Input, PageHeader, Skeleton, Switch, Textarea } from '../components/Ui'
 import { useToast } from '../lib/toast'
@@ -10,17 +11,55 @@ import { useToast } from '../lib/toast'
 function ProfileForm() {
   const { user, setUser } = useAuth()
   const toast = useToast()
-  const [form, setForm] = useState({ name: user.name, username: user.username, email: user.email, bio: user.bio || '', avatar_url: user.avatar_url || '' })
+  const [form, setForm] = useState({ name: user.name, username: user.username, email: user.email, bio: user.bio || '', avatar_url: user.avatar_url?.startsWith('/media/avatars/') ? '' : user.avatar_url || '' })
   const [errors, setErrors] = useState({})
   const [busy, setBusy] = useState(false)
+  const [avatarFile, setAvatarFile] = useState(null)
+  const [avatarError, setAvatarError] = useState(null)
+  const [uploading, setUploading] = useState(false)
+  const fileInput = useRef(null)
   const save = async (e) => {
     e.preventDefault()
     setErrors({}); setBusy(true)
     try {
-      const { data } = await api.put('/me', { ...form, avatar_url: form.avatar_url || null })
+      const { avatar_url, ...profile } = form
+      const picture = avatar_url || !user.avatar_url?.startsWith('/media/avatars/') ? { avatar_url: avatar_url || null } : {}
+      const { data } = await api.put('/me', { ...profile, ...picture })
       setUser(data.user)
       toast('Profile saved.')
     } catch (err) { setErrors(fieldErrors(err)); toast(errorMessage(err), 'error') } finally { setBusy(false) }
+  }
+  const uploadAvatar = async () => {
+    if (!avatarFile) return
+    if (avatarFile.size > 2 * 1024 * 1024) {
+      setAvatarError('Choose an image under 2 MB.')
+      return
+    }
+    setAvatarError(null)
+    setUploading(true)
+    try {
+      const body = new FormData()
+      body.append('avatar', avatarFile)
+      const { data } = await api.post('/me/avatar', body)
+      setUser(data.user)
+      setForm((current) => ({ ...current, avatar_url: '' }))
+      setAvatarFile(null)
+      if (fileInput.current) fileInput.current.value = ''
+      toast('Profile picture updated.')
+    } catch (err) {
+      setAvatarError(fieldErrors(err).avatar || errorMessage(err))
+    } finally { setUploading(false) }
+  }
+  const removeAvatar = async () => {
+    setUploading(true)
+    try {
+      const { data } = await api.delete('/me/avatar')
+      setUser(data.user)
+      setForm((current) => ({ ...current, avatar_url: '' }))
+      setAvatarFile(null)
+      if (fileInput.current) fileInput.current.value = ''
+      toast('Profile picture removed.')
+    } catch (err) { toast(errorMessage(err), 'error') } finally { setUploading(false) }
   }
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value })
   return (
@@ -29,9 +68,17 @@ function ProfileForm() {
         <Field label="Name" required error={errors.name}><Input value={form.name} onChange={set('name')} autoComplete="name" maxLength={80} /></Field>
         <Field label="Username" required error={errors.username} hint="Letters, numbers, dashes and underscores"><Input value={form.username} onChange={set('username')} pattern="[A-Za-z0-9_\-]+" title="Use only letters, numbers, dashes and underscores." minLength={3} maxLength={30} /></Field>
         <Field label="Email" required error={errors.email}><Input type="email" value={form.email} onChange={set('email')} autoComplete="email" /></Field>
-        <Field label="Picture link" optional error={errors.avatar_url} hint="A link to an image"><Input type="url" value={form.avatar_url} onChange={set('avatar_url')} placeholder="https://" /></Field>
+        <div className="full cluster" style={{ '--gap': '16px' }}>
+          <Avatar user={user} size="lg" />
+          <Field label="Upload picture" optional error={avatarError} hint="JPG, PNG or WebP, up to 2 MB.">
+            <Input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => { setAvatarFile(e.target.files?.[0] || null); setAvatarError(null) }} />
+          </Field>
+          <Button onClick={uploadAvatar} loading={uploading} disabled={!avatarFile || busy}>Upload picture</Button>
+          {user.avatar_url && <Button onClick={removeAvatar} disabled={uploading || busy}>Remove picture</Button>}
+        </div>
+        <Field label="Picture link" optional error={errors.avatar_url} hint="Or use a link to an image"><Input type="url" value={form.avatar_url} onChange={set('avatar_url')} placeholder="https://" /></Field>
         <Field label="About you" optional error={errors.bio} className="full" hint={`${form.bio.length}/500`}><Textarea value={form.bio} onChange={set('bio')} maxLength={500} placeholder="Favourite directors, guilty pleasures…" /></Field>
-        <div className="form-actions full"><Button type="submit" variant="primary" loading={busy}>Save profile</Button></div>
+        <div className="form-actions full"><Button type="submit" variant="primary" loading={busy} disabled={uploading}>Save profile</Button></div>
       </div>
     </Card>
   )

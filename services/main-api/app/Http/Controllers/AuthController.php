@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
@@ -87,11 +88,52 @@ class AuthController extends Controller
             'avatar_url' => 'nullable|url|max:500',
         ]);
 
+        $previousAvatar = $user->avatar_url;
         $user->fill($data);
         $user->username = strtolower($data['username']);
         $user->save();
+        if ($previousAvatar !== $user->avatar_url) {
+            $this->deleteStoredAvatar($previousAvatar, $user->id);
+        }
 
         return response()->json(['message' => 'Profile updated !', 'user' => $this->profile($user)]);
+    }
+
+    public function uploadAvatar(Request $request)
+    {
+        $data = $request->validate([
+            'avatar' => 'required|image|mimes:jpg,jpeg,png,webp|max:2048',
+        ]);
+
+        $user = $request->user();
+        $path = $data['avatar']->store('avatars/'.$user->id, 'public');
+        abort_unless($path, 500, 'Could not save the picture.');
+
+        $previousAvatar = $user->avatar_url;
+        $user->avatar_url = '/media/'.$path;
+        $user->save();
+        $this->deleteStoredAvatar($previousAvatar, $user->id);
+
+        return response()->json(['message' => 'Profile picture updated.', 'user' => $this->profile($user)]);
+    }
+
+    public function removeAvatar(Request $request)
+    {
+        $user = $request->user();
+        $previousAvatar = $user->avatar_url;
+        $user->avatar_url = null;
+        $user->save();
+        $this->deleteStoredAvatar($previousAvatar, $user->id);
+
+        return response()->json(['message' => 'Profile picture removed.', 'user' => $this->profile($user)]);
+    }
+
+    private function deleteStoredAvatar(?string $url, int $userId): void
+    {
+        $prefix = '/media/avatars/'.$userId.'/';
+        if ($url && str_starts_with($url, $prefix)) {
+            Storage::disk('public')->delete(substr($url, strlen('/media/')));
+        }
     }
 
     public function changePassword(Request $request)
