@@ -64,6 +64,8 @@ class ReviewController extends Controller
         $result = $sentiment->analyze($review->body);
         $review->sentiment = $result['sentiment'] ?? null;
         $review->sentiment_score = $result['sentiment_score'] ?? null;
+        $review->flagged = $result['flagged'] ?? null;
+        $review->flag_reason = $result['flag_reason'] ?? null;
         $review->save();
 
         if ($isNew) {
@@ -97,6 +99,8 @@ class ReviewController extends Controller
         $result = $sentiment->analyze($review->body);
         $review->sentiment = $result['sentiment'] ?? null;
         $review->sentiment_score = $result['sentiment_score'] ?? null;
+        $review->flagged = $result['flagged'] ?? null;
+        $review->flag_reason = $result['flag_reason'] ?? null;
         $review->save();
 
         return response()->json(['message' => 'Review updated !', 'review' => $review]);

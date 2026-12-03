@@ -90,7 +90,7 @@ const KEY = 'reelhouse_admin_sidebar'
 
 function Notifications({ totals: t }) {
   const items = []
-  if (t?.needs_review > 0) items.push({ label: `${t.needs_review} negative review${t.needs_review === 1 ? '' : 's'} to check`, icon: MessageSquareText, to: '/admin/reviews?filter=visible' })
+  if (t?.needs_review > 0) items.push({ label: `${t.needs_review} flagged review${t.needs_review === 1 ? '' : 's'} to check`, icon: MessageSquareText, to: '/admin/reviews?filter=flagged' })
   if (t?.banned_users > 0) items.push({ label: `${t.banned_users} suspended account${t.banned_users === 1 ? '' : 's'}`, icon: Users, to: '/admin/users?filter=banned' })
   return (
     <Menu

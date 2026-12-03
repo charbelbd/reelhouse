@@ -26,12 +26,14 @@ Artisan::command('reelhouse:screening {movie?} {--in=1}', function ($movie = nul
 
 Artisan::command('reelhouse:analyze-reviews', function (SentimentClient $client) {
     $count = 0;
-    Review::whereNull('sentiment')->whereNotNull('body')->each(function ($review) use ($client, &$count) {
+    // Reviews never analysed, or never checked for moderation (written before flagging existed or while Gemini was unavailable).
+    Review::whereNotNull('body')->where(fn ($q) => $q->whereNull('sentiment')->orWhereNull('flagged'))->each(function ($review) use ($client, &$count) {
         $result = $client->analyze($review->body);
         if ($result) {
             $review->update($result);
             $count++;
         }
+        usleep(4_500_000); // stay under the free Gemini limit of 15 requests a minute
     });
     $this->info("$count reviews analysed.");
 })->purpose('Send reviews without a sentiment label to the sentiment service');

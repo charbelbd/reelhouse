@@ -21,6 +21,8 @@ class SentimentClient
                 return [
                     'sentiment' => $response->json('label'),
                     'sentiment_score' => $response->json('score'),
+                    'flagged' => $response->json('flagged'),
+                    'flag_reason' => $response->json('reason'),
                 ];
             }
         } catch (Throwable $e) {

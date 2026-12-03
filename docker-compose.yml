@@ -54,6 +54,7 @@ services:
       MAIL_FROM_NAME: ${MAIL_FROM_NAME:-Reelhouse}
       SENTIMENT_SERVICE_URL: http://sentiment-service:8000
       RECOMMENDATION_SERVICE_URL: http://recommendation-service:8000
+      REVERB_APP_SECRET: ${REVERB_APP_SECRET:-reelhouse-secret}
       TMDB_API_KEY: ${TMDB_API_KEY:-}
       TMDB_READ_TOKEN: ${TMDB_READ_TOKEN:-}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
@@ -83,6 +84,8 @@ services:
     <<: *laravel
     environment:
       SERVICE_NAME: sentiment-service
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
       DB_CONNECTION: sqlite
       CACHE_STORE: array
       SESSION_DRIVER: array

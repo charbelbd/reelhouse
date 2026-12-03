@@ -8,6 +8,7 @@ use App\Models\MovieNightCandidate;
 use App\Models\MovieNightInvite;
 use App\Models\MovieNightVote;
 use App\Models\Screening;
+use App\Services\Notifier;
 use Illuminate\Http\Request;
 
 class MovieNightController extends Controller
@@ -67,11 +68,14 @@ class MovieNightController extends Controller
         $night->status = 'voting';
         $night->save();
 
+        $invited = [];
         foreach (array_unique($data['user_ids'] ?? []) as $userId) {
             if ($userId != $me->id) {
                 MovieNightInvite::create(['movie_night_id' => $night->id, 'user_id' => $userId, 'status' => 'pending']);
+                $invited[] = $userId;
             }
         }
+        $this->notifyInvited($invited, $me->name, $night);
 
         foreach (array_unique($data['movie_ids'] ?? []) as $movieId) {
             MovieNightCandidate::create(['movie_night_id' => $night->id, 'movie_id' => $movieId, 'added_by' => $me->id]);
@@ -154,11 +158,16 @@ class MovieNightController extends Controller
             'user_ids.*' => 'integer|exists:users,id',
         ]);
 
+        $invited = [];
         foreach ($data['user_ids'] as $userId) {
             if ($userId != $night->host_id) {
-                MovieNightInvite::firstOrCreate(['movie_night_id' => $night->id, 'user_id' => $userId], ['status' => 'pending']);
+                $invite = MovieNightInvite::firstOrCreate(['movie_night_id' => $night->id, 'user_id' => $userId], ['status' => 'pending']);
+                if ($invite->wasRecentlyCreated) {
+                    $invited[] = $userId;
+                }
             }
         }
+        $this->notifyInvited($invited, $request->user()->name, $night);
 
         return response()->json(['message' => 'Invitations sent !']);
     }
@@ -305,6 +314,11 @@ class MovieNightController extends Controller
         $night->save();
 
         return response()->json(['message' => 'The movie night has ended.']);
+    }
+
+    private function notifyInvited(array $userIds, string $hostName, MovieNight $night): void
+    {
+        app(Notifier::class)->send($userIds, 'night.invite', $hostName.' invited you to "'.$night->title.'"', '/nights/'.$night->id);
     }
 
     private function ensureNotOver(MovieNight $night): void

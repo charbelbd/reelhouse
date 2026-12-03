@@ -76,8 +76,14 @@ class ScreeningController extends Controller
             'action' => 'required|in:cancel',
         ]);
 
-        $count = Screening::whereIn('id', $data['ids'])->whereNull('movie_night_id')->delete();
-        AdminAction::record($request->user(), 'screenings.cancel', 'screening', null, 'Cancelled '.$count.' screening'.($count === 1 ? '' : 's'));
+        $screenings = Screening::with('movie:id,title')->whereIn('id', $data['ids'])->whereNull('movie_night_id')->get();
+
+        foreach ($screenings as $screening) {
+            $screening->delete();
+            AdminAction::record($request->user(), 'screenings.cancel', 'screening', $screening->id, 'Cancelled the screening of '.($screening->movie->title ?? 'a film'));
+        }
+
+        $count = $screenings->count();
 
         return response()->json(['message' => $count.' screening'.($count === 1 ? '' : 's').' cancelled.', 'count' => $count]);
     }
