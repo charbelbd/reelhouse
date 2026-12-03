@@ -7,7 +7,9 @@ import { fmtTime } from '../lib/format'
 import Avatar from './Avatar'
 import { LoginPrompt, Alert, Button, IconButton, Skeleton } from './Ui'
 
-export default function Chat({ room, title = 'Chat', onReaction, onViewers, height }) {
+export default function Chat({ room, title = 'Chat', onReaction, onViewers, height, readOnly = false }) {
+  const [closed, setClosed] = useState(false)
+  const locked = readOnly || closed
   const { user } = useAuth()
   const [messages, setMessages] = useState(null)
   const [viewers, setViewers] = useState({ count: 0, viewers: [] })
@@ -71,6 +73,7 @@ export default function Chat({ room, title = 'Chat', onReaction, onViewers, heig
       const { data } = await chatApi.post(`/rooms/${room}/messages`, { body })
       setMessages((m) => (m?.some((x) => x.id === data.id) ? m : [...(m || []), data]))
     } catch (err) {
+      if (err.response?.status === 423) { setClosed(true); return }
       setError(errorMessage(err))
       setText(body)
     }
@@ -114,10 +117,14 @@ export default function Chat({ room, title = 'Chat', onReaction, onViewers, heig
             ))}
           </div>
           {error && <div style={{ padding: '0 12px' }}><Alert tone="warning">{error}</Alert></div>}
-          <form className="chat__form" onSubmit={send}>
-            <input className="input" value={text} onChange={(e) => setText(e.target.value)} maxLength={500} placeholder="Write a message…" aria-label="Message" />
-            <Button type="submit" variant="primary" icon={SendHorizontal} aria-label="Send message" disabled={!text.trim()} />
-          </form>
+          {locked ? (
+            <p className="chat__form text-sm muted">This chat is closed. You can still read the messages.</p>
+          ) : (
+            <form className="chat__form" onSubmit={send}>
+              <input className="input" value={text} onChange={(e) => setText(e.target.value)} maxLength={500} placeholder="Write a message…" aria-label="Message" />
+              <Button type="submit" variant="primary" icon={SendHorizontal} aria-label="Send message" disabled={!text.trim()} />
+            </form>
+          )}
         </>
       )}
     </section>

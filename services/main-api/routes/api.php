@@ -113,6 +113,7 @@ Route::middleware(['auth:sanctum', 'not-banned'])->group(function () {
     Route::post('movie-nights/{id}/close', [MovieNightController::class, 'close'])->whereNumber('id');
     Route::post('movie-nights/{id}/reopen', [MovieNightController::class, 'reopen'])->whereNumber('id');
     Route::post('movie-nights/{id}/start', [MovieNightController::class, 'start'])->whereNumber('id');
+    Route::post('movie-nights/{id}/end', [MovieNightController::class, 'end'])->whereNumber('id');
 
     Route::get('calendar/screenings/{id}', [CalendarController::class, 'screening'])->whereNumber('id');
     Route::get('calendar/movie-nights/{id}', [CalendarController::class, 'movieNight'])->whereNumber('id');

@@ -8,11 +8,14 @@ use App\Events\PresenceUpdated;
 use App\Events\ReactionSent;
 use App\Models\Message;
 use App\Models\RoomPresence;
+use App\Services\MainApi;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 
 class ChatController extends Controller
 {
+    public function __construct(private MainApi $mainApi) {}
+
     public function index(Request $request, string $room)
     {
         return Message::where('room', $room)
@@ -28,6 +31,10 @@ class ChatController extends Controller
     {
         $data = $request->validate(['body' => 'required|string|max:500']);
         $user = $request->attributes->get('chat_user');
+
+        if ($this->mainApi->isReadOnly($request->bearerToken(), $room)) {
+            return response()->json(['message' => 'This chat is closed.', 'read_only' => true], 423);
+        }
 
         $key = 'chat:'.$user['id'];
         if (RateLimiter::tooManyAttempts($key, 15)) {
@@ -110,6 +117,10 @@ class ChatController extends Controller
     {
         $data = $request->validate(['emoji' => 'required|in:👏,😂,😮,😢,❤️,🔥,🍿,😱']);
         $user = $request->attributes->get('chat_user');
+
+        if ($this->mainApi->isReadOnly($request->bearerToken(), $room)) {
+            return response()->json(['message' => 'This chat is closed.', 'read_only' => true], 423);
+        }
 
         $key = 'react:'.$user['id'];
         if (RateLimiter::tooManyAttempts($key, 10)) {

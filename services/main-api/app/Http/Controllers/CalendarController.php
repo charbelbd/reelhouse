@@ -38,7 +38,8 @@ class CalendarController extends Controller
     public function movieNight(Request $request, $id)
     {
         $night = MovieNight::with('winner')->findOrFail($id);
-        abort_unless($night->isParticipant($request->user()), 403);
+        abort_unless($night->canView($request->user()), 403);
+        abort_if($night->isOver(), 422, 'This movie night has ended.');
 
         $description = $night->description ?? '';
         if ($night->winner) {

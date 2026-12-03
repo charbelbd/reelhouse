@@ -39,4 +39,21 @@ class MainApi
             }
         });
     }
+
+    // Movie night chats close once the night is over. Asked fresh (not cached) so it applies at once.
+    public function isReadOnly(string $token, string $room): bool
+    {
+        if (! str_starts_with($room, 'night-')) {
+            return false;
+        }
+
+        try {
+            $response = Http::timeout(5)->acceptJson()->withToken($token)
+                ->get(config('services.main_api.url').'/api/rooms/'.$room.'/access');
+
+            return ! $response->successful() || $response->json('read_only') === true;
+        } catch (Throwable $e) {
+            return true;
+        }
+    }
 }

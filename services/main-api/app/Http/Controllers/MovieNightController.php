@@ -23,7 +23,11 @@ class MovieNightController extends Controller
                     ->orWhereHas('invites', fn ($i) => $i->where('user_id', $me->id));
             })
             ->orderBy('scheduled_at')
-            ->get();
+            ->get()
+            ->filter(fn ($night) => $night->host_id === $me->id
+                || ! $night->isOver()
+                || $night->invites->firstWhere('user_id', $me->id)?->status === 'accepted')
+            ->values();
 
         return $nights->map(function ($night) use ($me) {
             $invite = $night->invites->firstWhere('user_id', $me->id);
@@ -31,7 +35,8 @@ class MovieNightController extends Controller
             return array_merge($night->toArray(), [
                 'is_host' => $night->host_id === $me->id,
                 'my_status' => $night->host_id === $me->id ? 'host' : ($invite->status ?? null),
-                'is_past' => $night->scheduled_at->lt(now()->subHours(6)),
+                'is_past' => $night->isOver(),
+                'is_over' => $night->isOver(),
             ]);
         });
     }
@@ -87,8 +92,10 @@ class MovieNightController extends Controller
             'screening',
         ])->findOrFail($id);
 
-        if (! $night->isParticipant($me)) {
-            return response()->json(['message' => 'You are not invited to this movie night.'], 403);
+        if (! $night->canView($me)) {
+            return response()->json(['message' => $night->isOver() && $night->isParticipant($me)
+                ? 'This movie night has ended.'
+                : 'You are not invited to this movie night.'], 403);
         }
 
         $votes = MovieNightVote::where('movie_night_id', $night->id)
@@ -107,13 +114,15 @@ class MovieNightController extends Controller
             'is_host' => $night->host_id === $me->id,
             'my_status' => $night->host_id === $me->id ? 'host' : $myInvite?->status,
             'room' => 'night-'.$night->id,
-            'can_start' => $night->host_id === $me->id && $night->status === 'decided' && $night->winner?->has_video,
+            'is_over' => $night->isOver(),
+            'can_start' => $night->host_id === $me->id && $night->status === 'decided' && ! $night->isOver() && $night->winner?->has_video,
         ]);
     }
 
     public function update(Request $request, $id)
     {
         $night = $this->hostedNight($request, $id);
+        $this->ensureNotOver($night);
 
         $data = $request->validate([
             'title' => 'required|string|max:120',
@@ -138,6 +147,7 @@ class MovieNightController extends Controller
     public function invite(Request $request, $id)
     {
         $night = $this->hostedNight($request, $id);
+        $this->ensureNotOver($night);
 
         $data = $request->validate([
             'user_ids' => 'required|array|min:1|max:30',
@@ -155,6 +165,7 @@ class MovieNightController extends Controller
 
     public function respond(Request $request, $id)
     {
+        $this->ensureNotOver(MovieNight::findOrFail($id));
         $data = $request->validate(['status' => 'required|in:accepted,declined']);
 
         $invite = MovieNightInvite::where('movie_night_id', $id)->where('user_id', $request->user()->id)->firstOrFail();
@@ -169,6 +180,7 @@ class MovieNightController extends Controller
         $night = MovieNight::findOrFail($id);
         $me = $request->user();
         $this->checkCanParticipate($night, $me->id);
+        $this->ensureNotOver($night);
 
         if ($night->status !== 'voting') {
             return response()->json(['message' => 'Voting is closed for this movie night.'], 422);
@@ -187,6 +199,7 @@ class MovieNightController extends Controller
     public function removeCandidate(Request $request, $id, $candidateId)
     {
         $night = MovieNight::findOrFail($id);
+        $this->ensureNotOver($night);
         $candidate = MovieNightCandidate::where('movie_night_id', $night->id)->findOrFail($candidateId);
 
         if ($night->host_id !== $request->user()->id && $candidate->added_by !== $request->user()->id) {
@@ -206,6 +219,7 @@ class MovieNightController extends Controller
         $night = MovieNight::findOrFail($id);
         $me = $request->user();
         $this->checkCanParticipate($night, $me->id);
+        $this->ensureNotOver($night);
 
         if ($night->status !== 'voting') {
             return response()->json(['message' => 'Voting is closed for this movie night.'], 422);
@@ -225,6 +239,7 @@ class MovieNightController extends Controller
     public function close(Request $request, $id)
     {
         $night = $this->hostedNight($request, $id);
+        $this->ensureNotOver($night);
 
         $winner = MovieNightCandidate::where('movie_night_id', $night->id)
             ->withCount('votes')
@@ -246,6 +261,7 @@ class MovieNightController extends Controller
     public function reopen(Request $request, $id)
     {
         $night = $this->hostedNight($request, $id);
+        $this->ensureNotOver($night);
         $night->status = 'voting';
         $night->winner_movie_id = null;
         $night->save();
@@ -257,6 +273,7 @@ class MovieNightController extends Controller
     public function start(Request $request, $id)
     {
         $night = $this->hostedNight($request, $id);
+        $this->ensureNotOver($night);
         $night->load('winner');
 
         if ($night->status !== 'decided' || ! $night->winner) {
@@ -277,6 +294,22 @@ class MovieNightController extends Controller
         ]);
 
         return response()->json(['message' => 'The screening starts in 10 seconds !', 'screening' => $screening], 201);
+    }
+
+    public function end(Request $request, $id)
+    {
+        $night = $this->hostedNight($request, $id);
+        $this->ensureNotOver($night);
+
+        $night->status = 'ended';
+        $night->save();
+
+        return response()->json(['message' => 'The movie night has ended.']);
+    }
+
+    private function ensureNotOver(MovieNight $night): void
+    {
+        abort_if($night->isOver(), 422, 'This movie night has ended.');
     }
 
     private function hostedNight(Request $request, $id): MovieNight
