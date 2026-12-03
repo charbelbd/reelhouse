@@ -6,22 +6,29 @@ export function useApi(url, params) {
   const [loading, setLoading] = useState(!!url)
   const [error, setError] = useState(null)
   const key = url + JSON.stringify(params || {})
+  const activeKey = useRef(key)
+  const requestId = useRef(0)
+  activeKey.current = key
 
   const load = useCallback(async () => {
-    if (!url) return
+    if (!url || activeKey.current !== key) return
+    const id = ++requestId.current
     setLoading(true)
     setError(null)
     try {
       const res = await api.get(url, { params })
-      setData(res.data)
+      if (id === requestId.current && activeKey.current === key) setData(res.data)
     } catch (e) {
-      setError(errorMessage(e))
+      if (id === requestId.current && activeKey.current === key) setError(errorMessage(e))
     } finally {
-      setLoading(false)
+      if (id === requestId.current && activeKey.current === key) setLoading(false)
     }
   }, [key])
 
-  useEffect(() => { load() }, [load])
+  useEffect(() => {
+    load()
+    return () => { requestId.current += 1 }
+  }, [load])
 
   return { data, setData, loading, error, reload: load }
 }

@@ -32,6 +32,8 @@ export function UserMenu({ admin = false }) {
       trigger={<button className="avatar-btn" aria-label="Open account menu"><Avatar user={user} /></button>}
       header={<><strong>{user.name}</strong><span>@{user.username}{user.is_admin ? ' · Administrator' : ''}</span></>}
       items={[
+        { label: 'Your profile', icon: User, to: `/u/${user.username}` },
+        !admin && { label: 'Watchlist', icon: Bookmark, to: '/watchlist' },
         !admin && { label: 'Settings', icon: Settings, to: '/settings' },
         user.is_admin && (admin ? { label: 'Back to the site', icon: Film, to: '/' } : { label: 'Admin panel', icon: ShieldCheck, to: '/admin' }),
         'sep',
@@ -46,8 +48,10 @@ const PRIMARY = [
   { to: '/schedule', label: 'Showtimes', icon: CalendarDays },
   { to: '/browse', label: 'Browse', icon: Film },
   { to: '/discover', label: 'Discover', icon: Compass },
+  { to: '/lists', label: 'Lists', icon: Library },
 ]
 const MEMBER = [
+  { to: '/feed', label: 'Friends', icon: Users },
 ]
 
 function useScrollState() {
@@ -175,6 +179,7 @@ export default function Layout() {
             </div>
             {user ? (
               <>
+                <IconButton label="Your watchlist" icon={Bookmark} to="/watchlist" className="hide-mobile header-icon" />
                 <UserMenu />
               </>
             ) : (
@@ -212,6 +217,8 @@ export default function Layout() {
         <div className="drawer__group">
           {user ? (
             <>
+              <NavLink to="/watchlist" className="nav-link"><span className="nav-link__icon"><Bookmark size={17} aria-hidden /></span>Watchlist</NavLink>
+              <NavLink to={`/u/${user.username}`} className="nav-link"><span className="nav-link__icon"><User size={17} aria-hidden /></span>Your profile</NavLink>
               <NavLink to="/settings" className="nav-link"><span className="nav-link__icon"><Settings size={17} aria-hidden /></span>Settings</NavLink>
               {user.is_admin && <NavLink to="/admin" className="nav-link"><span className="nav-link__icon"><ShieldCheck size={17} aria-hidden /></span>Admin panel</NavLink>}
             </>
@@ -247,11 +254,20 @@ export default function Layout() {
                 <li><Link to="/cinemas">Cinemas near you</Link></li>
               </ul>
             </nav>
+            <nav aria-label="Community">
+              <h2>Community</h2>
+              <ul>
+                <li><Link to="/lists">Lists</Link></li>
+                <li><Link to="/feed">Friends</Link></li>
+              </ul>
+            </nav>
             <nav aria-label="Account">
               <h2>Account</h2>
               <ul>
                 {user ? (
                   <>
+                    <li><Link to={`/u/${user.username}`}>Your profile</Link></li>
+                    <li><Link to="/watchlist">Watchlist</Link></li>
                     <li><Link to="/settings">Settings</Link></li>
                   </>
                 ) : (

@@ -11,10 +11,17 @@ import Weather from './pages/Weather'
 import TmdbMovie from './pages/TmdbMovie'
 import Watch from './pages/Watch'
 import Person from './pages/Person'
+import Lists from './pages/Lists'
+import ListDetail from './pages/ListDetail'
+import Watchlist from './pages/Watchlist'
+import Feed from './pages/Feed'
+import Profile from './pages/Profile'
 const Cinemas = lazy(() => import('./pages/Cinemas'))
 import Settings from './pages/Settings'
 import { Login, Register, ForgotPassword, ResetPassword, VerifyEmail, AuthCallback } from './pages/Auth'
 const AdminLayout = lazy(() => import('./pages/admin/AdminLayout'))
+const AdminUsers = lazy(() => import('./pages/admin/Users'))
+const AdminReviews = lazy(() => import('./pages/admin/Reviews'))
 
 function Welcome() {
   return (
@@ -41,8 +48,13 @@ export default function App() {
         <Route path="discover/:tmdbId" element={<TmdbMovie />} />
         <Route path="watch/:id" element={<Watch />} />
         <Route path="people/:id" element={<Person />} />
+        <Route path="lists" element={<Lists />} />
+        <Route path="lists/:id" element={<ListDetail />} />
+        <Route path="u/:username" element={<Profile />} />
         <Route path="cinemas" element={<Cinemas />} />
 
+        <Route path="watchlist" element={<RequireAuth><Watchlist /></RequireAuth>} />
+        <Route path="feed" element={<RequireAuth><Feed /></RequireAuth>} />
         <Route path="settings" element={<RequireAuth><Settings /></RequireAuth>} />
 
         <Route path="login" element={<Login />} />
@@ -59,6 +71,8 @@ export default function App() {
 
       <Route path="admin" element={<RequireAuth admin><AdminLayout /></RequireAuth>}>
         <Route index element={<div className="admin-page"><h1>Admin</h1><p className="muted">The dashboard is on its way.</p></div>} />
+        <Route path="users" element={<AdminUsers />} />
+        <Route path="reviews" element={<AdminReviews />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
