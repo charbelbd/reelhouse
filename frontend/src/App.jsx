@@ -3,6 +3,7 @@ import { Route, Routes, useLocation } from 'react-router-dom'
 import Layout from './components/Layout'
 import { RequireAuth, PageSkeleton } from './components/Ui'
 import { ErrorBoundary, Forbidden, NotFound, ServerError } from './pages/Errors'
+import Home from './pages/Home'
 import Schedule from './pages/Schedule'
 import Screening from './pages/Screening'
 import Browse from './pages/Browse'
@@ -17,6 +18,8 @@ import ListDetail from './pages/ListDetail'
 import Watchlist from './pages/Watchlist'
 import Feed from './pages/Feed'
 import Profile from './pages/Profile'
+import Nights from './pages/Nights'
+import Night from './pages/Night'
 const Cinemas = lazy(() => import('./pages/Cinemas'))
 import Settings from './pages/Settings'
 import { Login, Register, ForgotPassword, ResetPassword, VerifyEmail, AuthCallback } from './pages/Auth'
@@ -24,17 +27,10 @@ const AdminLayout = lazy(() => import('./pages/admin/AdminLayout'))
 const Dashboard = lazy(() => import('./pages/admin/Dashboard'))
 const AdminMovies = lazy(() => import('./pages/admin/Movies'))
 const MovieForm = lazy(() => import('./pages/admin/MovieForm'))
+const AdminScreenings = lazy(() => import('./pages/admin/Screenings'))
 const AdminUsers = lazy(() => import('./pages/admin/Users'))
 const AdminReviews = lazy(() => import('./pages/admin/Reviews'))
-
-function Welcome() {
-  return (
-    <div className="container page">
-      <h1>Reelhouse</h1>
-      <p className="muted">Movies, live screenings and friends. The home page is on its way.</p>
-    </div>
-  )
-}
+const AdminActivity = lazy(() => import('./pages/admin/Activity'))
 
 export default function App() {
   const { pathname } = useLocation()
@@ -43,7 +39,7 @@ export default function App() {
     <Suspense fallback={<div className="container page"><PageSkeleton /></div>}>
     <Routes>
       <Route element={<Layout />}>
-        <Route index element={<Welcome />} />
+        <Route index element={<Home />} />
         <Route path="schedule" element={<Schedule />} />
         <Route path="screenings/:id" element={<Screening />} />
         <Route path="browse" element={<Browse />} />
@@ -60,6 +56,8 @@ export default function App() {
 
         <Route path="watchlist" element={<RequireAuth><Watchlist /></RequireAuth>} />
         <Route path="feed" element={<RequireAuth><Feed /></RequireAuth>} />
+        <Route path="nights" element={<RequireAuth><Nights /></RequireAuth>} />
+        <Route path="nights/:id" element={<RequireAuth><Night /></RequireAuth>} />
         <Route path="settings" element={<RequireAuth><Settings /></RequireAuth>} />
 
         <Route path="login" element={<Login />} />
@@ -79,8 +77,10 @@ export default function App() {
         <Route path="movies" element={<AdminMovies />} />
         <Route path="movies/new" element={<MovieForm />} />
         <Route path="movies/:id" element={<MovieForm />} />
+        <Route path="screenings" element={<AdminScreenings />} />
         <Route path="users" element={<AdminUsers />} />
         <Route path="reviews" element={<AdminReviews />} />
+        <Route path="activity" element={<AdminActivity />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
