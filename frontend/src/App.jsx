@@ -3,10 +3,15 @@ import { Route, Routes, useLocation } from 'react-router-dom'
 import Layout from './components/Layout'
 import { RequireAuth, PageSkeleton } from './components/Ui'
 import { ErrorBoundary, Forbidden, NotFound, ServerError } from './pages/Errors'
+import Schedule from './pages/Schedule'
+import Screening from './pages/Screening'
 import Browse from './pages/Browse'
 import Discover from './pages/Discover'
+import Weather from './pages/Weather'
 import TmdbMovie from './pages/TmdbMovie'
+import Watch from './pages/Watch'
 import Person from './pages/Person'
+const Cinemas = lazy(() => import('./pages/Cinemas'))
 import Settings from './pages/Settings'
 import { Login, Register, ForgotPassword, ResetPassword, VerifyEmail, AuthCallback } from './pages/Auth'
 const AdminLayout = lazy(() => import('./pages/admin/AdminLayout'))
@@ -28,10 +33,15 @@ export default function App() {
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<Welcome />} />
+        <Route path="schedule" element={<Schedule />} />
+        <Route path="screenings/:id" element={<Screening />} />
         <Route path="browse" element={<Browse />} />
         <Route path="discover" element={<Discover />} />
+        <Route path="weather" element={<Weather />} />
         <Route path="discover/:tmdbId" element={<TmdbMovie />} />
+        <Route path="watch/:id" element={<Watch />} />
         <Route path="people/:id" element={<Person />} />
+        <Route path="cinemas" element={<Cinemas />} />
 
         <Route path="settings" element={<RequireAuth><Settings /></RequireAuth>} />
 
