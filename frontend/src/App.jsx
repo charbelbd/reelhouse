@@ -9,6 +9,7 @@ import Browse from './pages/Browse'
 import Discover from './pages/Discover'
 import Weather from './pages/Weather'
 import TmdbMovie from './pages/TmdbMovie'
+import Movie from './pages/Movie'
 import Watch from './pages/Watch'
 import Person from './pages/Person'
 import Lists from './pages/Lists'
@@ -20,6 +21,9 @@ const Cinemas = lazy(() => import('./pages/Cinemas'))
 import Settings from './pages/Settings'
 import { Login, Register, ForgotPassword, ResetPassword, VerifyEmail, AuthCallback } from './pages/Auth'
 const AdminLayout = lazy(() => import('./pages/admin/AdminLayout'))
+const Dashboard = lazy(() => import('./pages/admin/Dashboard'))
+const AdminMovies = lazy(() => import('./pages/admin/Movies'))
+const MovieForm = lazy(() => import('./pages/admin/MovieForm'))
 const AdminUsers = lazy(() => import('./pages/admin/Users'))
 const AdminReviews = lazy(() => import('./pages/admin/Reviews'))
 
@@ -46,6 +50,7 @@ export default function App() {
         <Route path="discover" element={<Discover />} />
         <Route path="weather" element={<Weather />} />
         <Route path="discover/:tmdbId" element={<TmdbMovie />} />
+        <Route path="movies/:id" element={<Movie />} />
         <Route path="watch/:id" element={<Watch />} />
         <Route path="people/:id" element={<Person />} />
         <Route path="lists" element={<Lists />} />
@@ -70,7 +75,10 @@ export default function App() {
       </Route>
 
       <Route path="admin" element={<RequireAuth admin><AdminLayout /></RequireAuth>}>
-        <Route index element={<div className="admin-page"><h1>Admin</h1><p className="muted">The dashboard is on its way.</p></div>} />
+        <Route index element={<Dashboard />} />
+        <Route path="movies" element={<AdminMovies />} />
+        <Route path="movies/new" element={<MovieForm />} />
+        <Route path="movies/:id" element={<MovieForm />} />
         <Route path="users" element={<AdminUsers />} />
         <Route path="reviews" element={<AdminReviews />} />
         <Route path="*" element={<NotFound />} />
