@@ -132,6 +132,7 @@ Route::middleware(['auth:sanctum', 'not-banned'])->group(function () {
         Route::get('reviews', [AdminReviewController::class, 'index']);
         Route::post('reviews/bulk', [AdminReviewController::class, 'bulk']);
         Route::put('reviews/{id}', [AdminReviewController::class, 'update'])->whereNumber('id');
+        Route::post('reviews/{id}/approve', [AdminReviewController::class, 'approve'])->whereNumber('id');
         Route::delete('reviews/{id}', [AdminReviewController::class, 'destroy'])->whereNumber('id');
 
         Route::get('movies', [AdminMovieController::class, 'index']);

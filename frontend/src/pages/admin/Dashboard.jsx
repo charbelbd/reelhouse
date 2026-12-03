@@ -68,8 +68,8 @@ export default function Dashboard() {
       {header}
       {t.needs_review > 0 && (
         <div className="mb-4">
-          <Alert tone="warning" action={<Button size="sm" to="/admin/reviews?sentiment=negative&filter=visible" iconRight={ArrowRight}>Review them</Button>}>
-            <strong>{t.needs_review} negative review{t.needs_review === 1 ? '' : 's'}</strong> {t.needs_review === 1 ? 'is' : 'are'} visible on the site. Check they follow the community rules.
+          <Alert tone="warning" action={<Button size="sm" to="/admin/reviews?filter=flagged" iconRight={ArrowRight}>Review them</Button>}>
+            <strong>{t.needs_review} flagged review{t.needs_review === 1 ? '' : 's'}</strong> {t.needs_review === 1 ? 'is' : 'are'} visible on the site. The sentiment service thinks {t.needs_review === 1 ? 'it breaks' : 'they break'} the community rules.
           </Alert>
         </div>
       )}

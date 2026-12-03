@@ -40,7 +40,7 @@ class DashboardController extends Controller
             'lists' => $week(MovieList::query()),
             'activity' => $week(Activity::query()),
         ];
-        $totals['needs_review'] = Review::where('sentiment', 'negative')->where('is_hidden', false)->count();
+        $totals['needs_review'] = Review::where('flagged', true)->where('is_hidden', false)->count();
         $totals['banned_users'] = User::where('is_banned', true)->count();
 
         $recentActivity = Activity::with(['user:id,name,username,avatar_url,role', 'movie:id,title', 'movieList:id,title', 'targetUser:id,name,username'])
